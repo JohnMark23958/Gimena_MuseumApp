@@ -12,6 +12,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Gimena_MuseumApp">
         <activity
+            android:name=".ExhibitPage"
+            android:exported="false"
+            android:label="@string/title_activity_exhibit_page"
+            android:theme="@style/Theme.Gimena_MuseumApp" />
+        <activity
+            android:name=".Artistpage"
+            android:exported="false"
+            android:label="@string/title_activity_artistpage"
+            android:theme="@style/Theme.Gimena_MuseumApp" />
+        <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"

@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Gimena_MuseumApp</string>
+    <string name="title_activity_artistpage">Artistpage</string>
+    <string name="title_activity_exhibit_page">ExhibitPage</string>
 </resources>
