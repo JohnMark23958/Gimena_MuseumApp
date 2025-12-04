@@ -1,11 +1,15 @@
 package ph.edu.comteq.gimena_museumapp
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
@@ -21,59 +26,66 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import ph.edu.comteq.gimena_museumapp.ui.theme.Gimena_MuseumAppTheme
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import kotlin.math.abs
 
 class ExhibitActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
-            var artwork by remember { mutableStateOf<Artwork?>(null) }
+            var artworks by remember { mutableStateOf<List<Artwork>>(emptyList()) }
 
             LaunchedEffect(Unit) {
-                artwork = loadFirstArtworkFromJson()
+                artworks = loadArtworksFromJson()
             }
 
-            artwork?.let {
-                ExhibitScreen(
-                    title = it.title,
-                    years = it.years,
-                    bornAt = it.bornAt,
-                    comment = it.comment
-                )
-            } ?: Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.White),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = Color(0xFF2C2C2C))
+            Gimena_MuseumAppTheme {
+                if (artworks.isNotEmpty()) {
+                    ExhibitScreen(artworks = artworks)
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Color(0xFF2C2C2C))
+                    }
+                }
             }
         }
     }
 
-    private suspend fun loadFirstArtworkFromJson(): Artwork? = withContext(Dispatchers.IO) {
+    private suspend fun loadArtworksFromJson(): List<Artwork> = withContext(Dispatchers.IO) {
         try {
             val inputStream = assets.open("artworks.json")
             val reader = BufferedReader(InputStreamReader(inputStream))
             val jsonText = reader.use { it.readText() }
             val jsonArray = JSONArray(jsonText)
+            val artworksList = mutableListOf<Artwork>()
 
-            if (jsonArray.length() > 0) {
-                val obj = jsonArray.getJSONObject(0)
-                Artwork(
-                    title = obj.getString("title"),
-                    years = obj.getString("years"),
-                    bornAt = obj.getString("born_at"),
-                    comment = obj.getString("comment")
+            for (i in 0 until jsonArray.length()) {
+                val obj = jsonArray.getJSONObject(i)
+                artworksList.add(
+                    Artwork(
+                        title = obj.getString("title"),
+                        years = obj.getString("years"),
+                        bornAt = obj.getString("born_at"),
+                        comment = obj.getString("comment")
+                    )
                 )
-            } else null
+            }
+            artworksList
         } catch (e: Exception) {
             e.printStackTrace()
-            null
+            emptyList()
         }
     }
 }
@@ -95,29 +107,61 @@ val Optima = FontFamily(
 )
 
 @Composable
-fun ExhibitScreen(title: String, years: String, bornAt: String, comment: String) {
-    val imgRes = when (title) {
-        "Mona Lisa" -> R.drawable.mona_lisa
-        "Lady Ermine" -> R.drawable.lady_ermine
-        "Litta Madonna" -> R.drawable.litta_madonna
-        else -> R.drawable.mona_lisa
-    }
+fun ExhibitScreen(artworks: List<Artwork>) {
+    val pagerState = rememberPagerState(pageCount = { artworks.size })
+    val currentPage = pagerState.currentPage
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.White)
     ) {
-        // Artwork Image
-        Image(
-            painter = painterResource(id = imgRes),
-            contentDescription = title,
-            contentScale = ContentScale.Fit,
+        // Artwork Images with Petal Layout and Horizontal Swiping
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(24.dp)
-        )
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                val artwork = artworks[page]
+                val imgRes = when (artwork.title) {
+                    "Mona Lisa" -> R.drawable.mona_lisa
+                    "Lady Ermine" -> R.drawable.lady_ermine
+                    "Litta Madonna" -> R.drawable.litta_madonna
+                    else -> R.drawable.mona_lisa
+                }
+
+                // Calculate offset for petal effect (no tilt, just scale and alpha)
+                val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+                val scale = 1f - (abs(pageOffset) * 0.15f).coerceIn(0f, 0.15f)
+                val alpha = 1f - (abs(pageOffset) * 0.6f).coerceIn(0f, 0.6f)
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            this.alpha = alpha
+                        }
+                        .zIndex(1f - abs(pageOffset))
+                ) {
+                    Image(
+                        painter = painterResource(id = imgRes),
+                        contentDescription = artwork.title,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(16.dp))
+                    )
+                }
+            }
+        }
 
         // Info Section
         Column(
@@ -126,9 +170,12 @@ fun ExhibitScreen(title: String, years: String, bornAt: String, comment: String)
                 .background(Color(0xFFF5F5F5))
                 .padding(24.dp)
         ) {
+            val currentArtwork = artworks[currentPage]
+            
             // Title and Details
             Text(
-                text = title,
+                text = currentArtwork.title,
+                fontFamily = PlayfairDisplay,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C2C2C)
@@ -137,14 +184,15 @@ fun ExhibitScreen(title: String, years: String, bornAt: String, comment: String)
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "$years • $bornAt",
+                text = "${currentArtwork.years} • ${currentArtwork.bornAt}",
+                fontFamily = Optima,
                 fontSize = 15.sp,
                 color = Color(0xFF757575)
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Description
+            // Description/Comment - Updates as artworks are swiped
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -159,17 +207,17 @@ fun ExhibitScreen(title: String, years: String, bornAt: String, comment: String)
                         .padding(16.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Icon(
+                    Image(
                         painter = painterResource(id = R.drawable.quote),
                         contentDescription = "Quote",
-                        tint = Color(0xFFBDBDBD),
                         modifier = Modifier
                             .size(24.dp)
                             .padding(end = 4.dp)
                     )
 
                     Text(
-                        text = comment,
+                        text = currentArtwork.comment,
+                        fontFamily = Optima,
                         fontSize = 15.sp,
                         color = Color(0xFF424242),
                         lineHeight = 22.sp,
@@ -177,8 +225,6 @@ fun ExhibitScreen(title: String, years: String, bornAt: String, comment: String)
                     )
                 }
             }
-
-
         }
     }
 }
@@ -187,9 +233,19 @@ fun ExhibitScreen(title: String, years: String, bornAt: String, comment: String)
 @Composable
 fun ExhibitPagePreview() {
     ExhibitScreen(
-        title = "Lady Ermine",
-        years = "c. 1489–91",
-        bornAt = "Milan, Italy",
-        comment = "It is a captivating image of exquisite elegance and reveals the artistic genius of Leonardo's incomparable creative mind."
+        artworks = listOf(
+            Artwork(
+                title = "Lady Ermine",
+                years = "c. 1489–91",
+                bornAt = "Milan, Italy",
+                comment = "It is a captivating image of exquisite elegance and reveals the artistic genius of Leonardo's incomparable creative mind."
+            ),
+            Artwork(
+                title = "Mona Lisa",
+                years = "c. 1503-19",
+                bornAt = "Florence, Italy",
+                comment = "The best known, the most visited, the most written about, the most sung about, the most parodied work of art in the world"
+            )
+        )
     )
 }

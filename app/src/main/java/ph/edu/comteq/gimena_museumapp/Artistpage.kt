@@ -1,5 +1,6 @@
 package ph.edu.comteq.gimena_museumapp
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -195,10 +196,15 @@ fun ArtistsPage() {
 
 @Composable
 fun ArtistItem(artist: Artist) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { },
+            .clickable {
+                val intent = Intent(context, ExhibitActivity::class.java)
+                context.startActivity(intent)
+            },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color.White

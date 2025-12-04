@@ -12,12 +12,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Gimena_MuseumApp">
         <activity
-            android:name=".ExhibitPage"
+            android:name=".ExhibitActivity"
             android:exported="false"
             android:label="@string/title_activity_exhibit_page"
             android:theme="@style/Theme.Gimena_MuseumApp" />
         <activity
-            android:name=".Artistpage"
+            android:name=".ArtistsActivity"
             android:exported="false"
             android:label="@string/title_activity_artistpage"
             android:theme="@style/Theme.Gimena_MuseumApp" />
@@ -32,6 +32,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ExploreActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Gimena_MuseumApp" />
+        <activity
+            android:name=".TicketingActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Gimena_MuseumApp" />
     </application>
 
 </manifest>
